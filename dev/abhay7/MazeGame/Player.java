@@ -88,11 +88,11 @@ public class Player implements KeyListener {
         int lineWidth = 4; // Define how many pixels wide each induvidual segment should be.
         int rayCount = MazeGame.WIDTH / lineWidth; // Number of rays to draw
 
-        // TODO: Do calculation on angles in order to eliminate the slight curvature there currently is
-
-        // For loop which goes through every "Ray" in our Raycasting algorithm. 
-        // Remember that direction and fov is in radians, so we look at our direction, then go from left to right for each ray, from half our fov to the left of our direction to half our fov to the right
-        for(double dir = (this.direction + (this.fov / 2)); dir >= (this.direction - (this.fov / 2)); dir -= (this.fov / rayCount)) {
+        // For loop which goes through every "Ray" in our Raycasting algorithm, one per screen column, left to right.
+        // Rays are spaced evenly across a flat projection plane (not at equal angles), so straight walls stay straight instead of bowing.
+        double planeHalfWidth = Math.tan(this.fov / 2);
+        for(int col = 0; col < rayCount; col++) {
+            double dir = this.direction + Math.atan(planeHalfWidth * (1 - (2.0 * col + 1) / rayCount));
         
             // In the near-impossible case our direction is a perfect quarter of the unit circle, I add a marginal value to the ray so that our trigonometric operations always result in a value. 
             if(dir == 0) dir += 0.000001;
@@ -249,7 +249,9 @@ public class Player implements KeyListener {
         // remember that cos is adj/hyp, and rawIntersectionDistance would be a hypotenuse.
         // By getting simply this adjacent length, we are minimizing the "fish eye" effect that we have because our for loop in renderView() goes at equaly spaced angles, which makes our camera have a larger distance in the edges of the screen
 
-        int rectHeight = (int) ((MazeGame.HEIGHT) / (rawIntersectionDistance + 1)); // We get the height of the rectangle we want to draw. We add by 1 so that the rectangle isn't super big on the screen, but the bigger that number gets, the smaller the rectangles
+        // True perspective: height = focal length / perpendicular distance, with focal length taken from the fov so walls keep their real proportions
+        double focalLength = (MazeGame.WIDTH / 2) / Math.tan(this.fov / 2);
+        int rectHeight = (int) (focalLength / rawIntersectionDistance);
     
         // Draw our night sky
         g.setColor(new Color(7, 11, 52));
